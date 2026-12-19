@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy import func, select
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/analises", tags=["análises"])
 
 
 def inicio_do_mes() -> datetime:
-    agora = datetime.now(timezone.utc)
+    agora = datetime.now(UTC)
     return agora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
