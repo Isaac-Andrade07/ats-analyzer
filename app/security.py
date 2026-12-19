@@ -1,6 +1,6 @@
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
@@ -32,7 +32,7 @@ HASH_FALSO = gerar_hash("senha-inexistente-para-tempo-constante")
 
 
 def criar_token(usuario_id: int, versao: int = 0) -> str:
-    agora = datetime.now(timezone.utc)
+    agora = datetime.now(UTC)
     dados = {
         "sub": str(usuario_id),
         "ver": versao,
