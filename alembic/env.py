@@ -1,7 +1,6 @@
 from alembic import context
-
-from app.db import Base, engine
 from app import models  # noqa: F401  (registra as tabelas)
+from app.db import Base, engine
 
 target_metadata = Base.metadata
 
