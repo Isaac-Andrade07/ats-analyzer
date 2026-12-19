@@ -1,0 +1,41 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def agora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(80))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    senha_hash: Mapped[str] = mapped_column(String(100))
+    plano: Mapped[str] = mapped_column(String(10), default="gratis", server_default="gratis")
+    token_versao: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    analises: Mapped[list["Analise"]] = relationship(back_populates="usuario", cascade="all, delete-orphan")
+
+
+class Analise(Base):
+    __tablename__ = "analises"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    cargo: Mapped[str] = mapped_column(String(120), default="")
+    empresa: Mapped[str] = mapped_column(String(120), default="")
+    arquivo: Mapped[str] = mapped_column(String(120), default="")
+    nota: Mapped[int] = mapped_column(Integer)
+    nivel: Mapped[str] = mapped_column(String(20))
+    resultado: Mapped[dict] = mapped_column(JSON)
+    vaga: Mapped[str] = mapped_column(Text, default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, index=True)
+
+    usuario: Mapped[Usuario] = relationship(back_populates="analises")
