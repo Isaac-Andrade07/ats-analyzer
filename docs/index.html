@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://ats-analyzer-api.onrender.com http://localhost:8000 http://127.0.0.1:8000; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Análise de currículo para filtros automáticos (ATS).">
+  <title>passa. · Análise de currículo</title>
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#/" aria-label="passa, página inicial">passa<span>.</span></a>
+    <nav class="menu" aria-label="Principal">
+      <a href="#/painel" data-logado data-rota="painel">Painel</a>
+      <a href="#/nova" data-logado data-rota="nova">Nova análise</a>
+      <a href="#/historico" data-logado data-rota="historico">Histórico</a>
+      <a href="#/planos" data-rota="planos">Planos</a>
+    </nav>
+    <div class="topo-dir">
+      <a href="#/nova" class="botao botao-contorno" data-logado>Nova análise</a>
+      <a href="#/conta" class="avatar" data-logado aria-label="Minha conta" id="avatar"></a>
+      <a href="#/entrar" class="link-topo" data-deslogado>Entrar</a>
+      <a href="#/criar-conta" class="botao botao-verde" data-deslogado>Criar conta</a>
+    </div>
+  </header>
+
+  <main id="tela" tabindex="-1"></main>
+
+  <!-- Estrutura da área logada: faixa de título, menu lateral e conteúdo -->
+  <template id="t-area">
+    <div class="faixa">
+      <div class="faixa-conteudo">
+        <div>
+          <h1 data-titulo></h1>
+          <p class="faixa-sub" data-sub></p>
+        </div>
+        <p class="status" data-status></p>
+      </div>
+    </div>
+    <div class="area">
+      <nav class="lateral" aria-label="Seções">
+        <a href="#/painel" data-rota="painel">Painel</a>
+        <a href="#/nova" data-rota="nova">Nova análise</a>
+        <a href="#/historico" data-rota="historico">Histórico</a>
+        <a href="#/planos" data-rota="planos">Planos</a>
+        <a href="#/conta" data-rota="conta">Conta</a>
+      </nav>
+      <div class="conteudo" data-conteudo></div>
+    </div>
+  </template>
+
+  <template id="t-inicio">
+    <section class="inicio">
+      <div>
+        <h1>Seu currículo <em>passa</em> no filtro do RH?</h1>
+        <div class="acoes">
+          <a class="botao botao-verde grande" href="#/criar-conta">Analisar meu currículo</a>
+          <a class="botao botao-contorno grande" href="#/entrar">Entrar</a>
+        </div>
+      </div>
+      <div class="previa" aria-hidden="true">
+        <div class="previa-cards">
+          <div class="cartao-kpi"><small>Nota geral</small><strong>82 pontos</strong></div>
+          <div class="cartao-kpi"><small>Palavras encontradas</small><strong>14 de 17</strong></div>
+        </div>
+        <div class="cartao">
+          <h3>Componentes da nota</h3>
+          <div class="barra-linha"><span>Palavras-chave</span><b>84%</b><i class="trilho"><i class="p84"></i></i></div>
+          <div class="barra-linha"><span>Cargo</span><b>100%</b><i class="trilho"><i class="p100"></i></i></div>
+          <div class="barra-linha"><span>Seções</span><b>75%</b><i class="trilho"><i class="p75"></i></i></div>
+          <div class="barra-linha"><span>Formato</span><b>90%</b><i class="trilho"><i class="p90"></i></i></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="t-auth">
+    <section class="auth">
+      <h1 data-titulo></h1>
+      <form id="formAuth" class="cartao" novalidate>
+        <label data-so-registro>Nome<input name="nome" autocomplete="name" maxlength="80"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label>Senha<input name="senha" type="password" required maxlength="72"></label>
+        <p class="dica" data-so-registro>Mínimo de 8 caracteres, com letras e números.</p>
+        <p class="erro" role="alert" data-erro></p>
+        <button class="botao botao-verde largo" type="submit" data-botao></button>
+        <p class="troca" data-troca></p>
+      </form>
+    </section>
+  </template>
+
+  <template id="t-painel">
+    <div class="kpis">
+      <article class="cartao-kpi"><small>Análises no mês</small><strong data-k-mes>—</strong><p data-k-mes-txt></p></article>
+      <article class="cartao-kpi"><small>Nota média</small><strong data-k-media>—</strong><p data-k-media-txt></p></article>
+      <article class="cartao-kpi"><small>Melhor nota</small><strong data-k-melhor>—</strong><p data-k-melhor-txt></p></article>
+      <article class="cartao-kpi"><small>Total de análises</small><strong data-k-total>—</strong><p data-k-total-txt></p></article>
+    </div>
+    <div class="duas">
+      <article class="cartao">
+        <h2>Últimas análises</h2>
+        <div data-ultimas></div>
+      </article>
+      <article class="cartao">
+        <h2>Evolução da nota</h2>
+        <div data-evolucao></div>
+      </article>
+    </div>
+  </template>
+
+  <template id="t-nova">
+    <form id="formAnalise" class="nova" novalidate>
+      <label class="soltar" id="soltar">
+        <input type="file" name="arquivo" accept=".pdf,.docx,.txt">
+        <span class="soltar-icone" aria-hidden="true"></span>
+        <strong data-arquivo>Escolher currículo</strong>
+        <small>PDF, DOCX ou TXT · até 2 MB</small>
+      </label>
+      <div class="cartao campos">
+        <div class="linha2">
+          <label>Cargo<input name="cargo" maxlength="120" placeholder="Analista de Dados Jr."></label>
+          <label>Empresa<input name="empresa" maxlength="120" placeholder="Opcional"></label>
+        </div>
+        <label>Descrição da vaga<textarea name="vaga" rows="10" maxlength="15000" placeholder="Cole a descrição da vaga"></textarea></label>
+        <p class="erro" role="alert" data-erro></p>
+        <div class="linha-botao">
+          <button class="botao botao-verde" type="submit" data-botao>Analisar</button>
+        </div>
+      </div>
+    </form>
+  </template>
+
+  <template id="t-historico">
+    <article class="cartao sem-pad">
+      <div class="tabela-wrap">
+        <table>
+          <thead><tr><th>Cargo</th><th>Empresa</th><th>Arquivo</th><th>Data</th><th class="dir">Nota</th></tr></thead>
+          <tbody data-linhas></tbody>
+        </table>
+      </div>
+    </article>
+  </template>
+
+  <template id="t-resultado">
+    <div class="kpis">
+      <article class="cartao-kpi"><small>Nota geral</small><strong data-nota>0</strong><p data-nivel></p></article>
+      <article class="cartao-kpi"><small>Palavras encontradas</small><strong data-q-enc></strong><p data-q-enc-txt></p></article>
+      <article class="cartao-kpi"><small>Palavras faltando</small><strong data-q-falta></strong><p data-q-falta-txt></p></article>
+      <article class="cartao-kpi"><small>Checagens</small><strong data-q-check></strong><p data-q-check-txt></p></article>
+    </div>
+    <div class="duas">
+      <article class="cartao">
+        <h2>Componentes da nota</h2>
+        <div data-componentes></div>
+      </article>
+      <article class="cartao">
+        <h2>Palavras da vaga</h2>
+        <div class="rosca-area">
+          <ul class="legenda" data-legenda></ul>
+          <svg class="rosca" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="44" class="rosca-fundo"/>
+            <circle cx="60" cy="60" r="44" class="rosca-ok" data-rosca/>
+          </svg>
+        </div>
+      </article>
+    </div>
+    <div class="duas">
+      <article class="cartao"><h2>Palavras que faltam</h2><ul class="chips falta" data-faltando></ul></article>
+      <article class="cartao"><h2>Palavras encontradas</h2><ul class="chips ok" data-encontradas></ul></article>
+    </div>
+    <article class="cartao"><h2>O que corrigir</h2><ol class="sugestoes" data-sugestoes></ol></article>
+    <article class="cartao"><h2>Checagens</h2><ul class="checagens" data-checagens></ul></article>
+    <div class="linha-botao esquerda">
+      <a class="botao botao-contorno" href="#/historico">Voltar</a>
+      <button class="botao botao-perigo" data-excluir>Excluir análise</button>
+    </div>
+  </template>
+
+  <template id="t-planos">
+    <div class="planos">
+      <article class="cartao plano">
+        <h2>Grátis</h2>
+        <p class="preco">R$ 0</p>
+        <ul><li>5 análises por mês</li><li>Histórico completo</li><li>Sugestões de correção</li></ul>
+        <button class="botao botao-contorno largo" data-plano="gratis">Usar o Grátis</button>
+      </article>
+      <article class="cartao plano destaque">
+        <h2>Pro</h2>
+        <p class="preco">R$ 19<small>/mês</small></p>
+        <ul><li>100 análises por mês</li><li>Histórico completo</li><li>Sugestões de correção</li></ul>
+        <button class="botao botao-verde largo" data-plano="pro">Assinar o Pro</button>
+      </article>
+    </div>
+  </template>
+
+  <template id="t-conta">
+    <div class="duas">
+      <article class="cartao">
+        <h2>Dados</h2>
+        <dl class="dados"><dt>Nome</dt><dd data-nome></dd><dt>E-mail</dt><dd data-email></dd><dt>Plano</dt><dd data-plano></dd></dl>
+        <div class="linha-botao esquerda">
+          <button class="botao botao-contorno" data-sair>Sair</button>
+          <button class="botao botao-contorno" data-sair-todos>Sair de todos os aparelhos</button>
+        </div>
+      </article>
+      <form id="formExcluir" class="cartao perigo" novalidate>
+        <h2>Excluir conta</h2>
+        <p class="dica">Apaga a conta e todas as análises.</p>
+        <label>Senha<input name="senha" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <p class="erro" role="alert" data-erro></p>
+        <div class="linha-botao esquerda"><button class="botao botao-perigo" type="submit">Excluir minha conta</button></div>
+      </form>
+    </div>
+  </template>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <footer class="rodape">Feito por Isaac Raphael · <a href="privacidade.html">Privacidade</a></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
