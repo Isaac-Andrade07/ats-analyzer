@@ -46,7 +46,10 @@ TERMOS: dict[str, tuple[str, list[str]]] = {
     "Testes automatizados": ("tecnologia", ["testes automatizados", "pytest", "jest", "selenium"]),
     "Scrum/Ágil": ("metodo", ["scrum", "kanban", "metodologias ageis", "agil"]),
     # Competências de negócio
-    "Análise de dados": ("competencia", ["analise de dados", "analisar dados", "analista de dados", "analise de informacoes"]),
+    "Análise de dados": (
+        "competencia",
+        ["analise de dados", "analisar dados", "analista de dados", "analise de informacoes"],
+    ),
     "Indicadores (KPIs)": ("competencia", ["indicadores", "kpi", "kpis", "metricas"]),
     "Dashboards": ("competencia", ["dashboard", "dashboards", "paineis", "painel"]),
     "Relatórios": ("competencia", ["relatorio", "relatorios", "relatorios gerenciais"]),
