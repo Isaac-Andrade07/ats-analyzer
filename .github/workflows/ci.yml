@@ -35,4 +35,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pip-audit
-      - run: pip-audit -r requirements.txt --strict
+      # PYSEC-2025-183 (CVE-2025-45768) é contestado e não tem correção; a chave já exige 32+ caracteres
+      - run: pip-audit -r requirements.txt --strict --ignore-vuln PYSEC-2025-183
