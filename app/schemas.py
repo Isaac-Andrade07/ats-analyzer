@@ -60,13 +60,9 @@ class UsuarioOut(BaseModel):
     id: int
     nome: str
     email: str
-    plano: str
-    pro_ate: datetime | None = None
     criado_em: datetime
-    analises_no_mes: int = 0
-    limite_mes: int = 0
-    curriculos_no_mes: int = 0
-    limite_curriculos: int = 0
+    analises_feitas: int = 0
+    limite_analises: int = 0
 
 
 class SenhaIn(BaseModel):

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import settings
-from .routers import analises, auth, conta, pagamentos
+from .routers import analises, auth, conta
 
 CABECALHOS_SEGURANCA = {
     "X-Content-Type-Options": "nosniff",
@@ -81,7 +81,6 @@ async def cabecalhos(request: Request, call_next):
 app.include_router(auth.router)
 app.include_router(analises.router)
 app.include_router(conta.router)
-app.include_router(pagamentos.router)
 
 
 @app.get("/api/saude")
