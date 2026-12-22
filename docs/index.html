@@ -172,6 +172,23 @@
       <article class="cartao"><h2>Palavras encontradas</h2><ul class="chips ok" data-encontradas></ul></article>
     </div>
     <article class="cartao"><h2>O que corrigir</h2><ol class="sugestoes" data-sugestoes></ol></article>
+    <article class="cartao" data-cartao-plano>
+      <h2>Para ter mais chances</h2>
+      <ul class="plano-vaga" data-plano-vaga></ul>
+    </article>
+    <form class="cartao" id="formCurriculo" novalidate>
+      <div class="cartao-topo"><h2>Currículo para esta vaga</h2><span class="contador" data-cv-uso></span></div>
+      <fieldset class="dominios" data-dominios-area>
+        <legend>O que você já sabe</legend>
+        <div data-dominios></div>
+      </fieldset>
+      <label class="campo-arquivo" data-cv-campo>Arquivo do currículo<input name="arquivo" type="file" accept=".pdf,.docx,.txt"></label>
+      <p class="erro" role="alert" data-erro></p>
+      <div class="linha-botao esquerda">
+        <button class="botao botao-verde" type="submit" data-botao>Baixar currículo (.docx)</button>
+        <a class="botao botao-contorno" href="#/planos" data-cv-pro hidden>Ver o Pro</a>
+      </div>
+    </form>
     <article class="cartao"><h2>Checagens</h2><ul class="checagens" data-checagens></ul></article>
     <div class="linha-botao esquerda">
       <a class="botao botao-contorno" href="#/historico">Voltar</a>
@@ -184,14 +201,14 @@
       <article class="cartao plano">
         <h2>Grátis</h2>
         <p class="preco">R$ 0</p>
-        <ul><li>5 análises por mês</li><li>Histórico completo</li><li>Sugestões de correção</li></ul>
-        <button class="botao botao-contorno largo" data-plano="gratis">Usar o Grátis</button>
+        <ul><li data-g-analises>5 análises por mês</li><li data-g-curriculos>1 currículo ajustado por mês</li><li>Plano de estudos para cada vaga</li><li>Histórico completo</li></ul>
+        <a class="botao botao-contorno largo" href="#/criar-conta" data-gratis>Criar conta grátis</a>
       </article>
       <article class="cartao plano destaque">
         <h2>Pro</h2>
-        <p class="preco">R$ 19<small>/mês</small></p>
-        <ul><li>100 análises por mês</li><li>Histórico completo</li><li>Sugestões de correção</li></ul>
-        <button class="botao botao-verde largo" data-plano="pro">Assinar o Pro</button>
+        <p class="preco" data-preco>R$ 14,90<small>/30 dias</small></p>
+        <ul><li data-p-analises>100 análises por mês</li><li data-p-curriculos>Currículos ajustados para cada vaga</li><li>Plano de estudos para cada vaga</li><li>Pagamento único por Pix ou cartão</li></ul>
+        <button class="botao botao-verde largo" data-assinar>Assinar o Pro</button>
       </article>
     </div>
   </template>
@@ -218,7 +235,7 @@
 
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
 
-  <footer class="rodape">Feito por Isaac Raphael · <a href="privacidade.html">Privacidade</a></footer>
+  <footer class="rodape">Feito por Isaac Raphael · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos</a></footer>
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
