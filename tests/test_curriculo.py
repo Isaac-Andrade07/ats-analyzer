@@ -54,12 +54,11 @@ def test_gera_docx_so_com_termos_da_analise(pessoa):
     assert "COMPETÊNCIAS" in texto
 
 
-def test_limite_de_curriculos_no_plano_gratis(pessoa):
+def test_curriculo_pode_ser_gerado_em_qualquer_analise(pessoa):
     a = pessoa.analisar().json()["id"]
     b = pessoa.analisar().json()["id"]
     assert baixar(pessoa, a).status_code == 200
-    assert baixar(pessoa, a).status_code == 200  # regerar a mesma análise não conta de novo
-    assert baixar(pessoa, b).status_code == 402
+    assert baixar(pessoa, b).status_code == 200
 
 
 def test_curriculo_de_analise_de_outra_pessoa(cliente, pessoa):

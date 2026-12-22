@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("DATABASE_URL", "sqlite:///./teste_ats.db")
-os.environ.setdefault("LIMITE_GRATIS_MES", "3")
+os.environ.setdefault("LIMITE_ANALISES", "3")
 
 SENHA = "Curriculo2026"
 CV_TEXTO = (

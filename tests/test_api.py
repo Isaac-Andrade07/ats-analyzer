@@ -16,7 +16,7 @@ def test_registro_login_e_conta(cliente):
     assert r.status_code == 200
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     conta = cliente.get("/api/conta", headers=h).json()
-    assert conta["plano"] == "gratis" and conta["limite_mes"] == 3
+    assert conta["analises_feitas"] == 0 and conta["limite_analises"] == 3
 
 
 def test_email_duplicado(cliente):
@@ -50,13 +50,31 @@ def test_usuario_nao_ve_analise_de_outro(cliente):
     assert b.c.delete(f"/api/analises/{id_a}", headers=b.h).status_code == 404
 
 
-def test_limite_do_plano_gratis_e_sem_troca_gratuita_para_pro(pessoa):
-    for _ in range(3):
-        assert pessoa.analisar().status_code == 201
-    assert pessoa.analisar().status_code == 402
-    r = pessoa.c.put("/api/conta/plano", headers=pessoa.h, json={"plano": "pro"})
-    assert r.status_code in (404, 405)
-    assert pessoa.c.get("/api/conta", headers=pessoa.h).json()["plano"] == "gratis"
+def test_limite_total_de_analises_nao_volta_ao_excluir(pessoa):
+    ids = [pessoa.analisar().json()["id"] for _ in range(3)]
+    assert pessoa.analisar().status_code == 403
+    assert pessoa.c.delete(f"/api/analises/{ids[0]}", headers=pessoa.h).status_code == 204
+    assert pessoa.analisar().status_code == 403
+    assert pessoa.c.get("/api/conta", headers=pessoa.h).json()["analises_feitas"] == 3
+    assert pessoa.c.put("/api/conta/plano", headers=pessoa.h, json={"plano": "pro"}).status_code in (404, 405)
+
+
+def test_ip_do_cliente_atras_do_proxy(monkeypatch):
+    from starlette.requests import Request
+
+    from app.config import settings
+    from app.security import ip_cliente
+
+    def pedido(cabecalhos):
+        escopo = {"type": "http", "headers": [(k.encode(), v.encode()) for k, v in cabecalhos.items()],
+                  "client": ("10.0.0.1", 1)}
+        return Request(escopo)
+
+    monkeypatch.setattr(settings, "confiar_cabecalhos_proxy", True)
+    assert ip_cliente(pedido({"true-client-ip": "200.1.1.1", "x-forwarded-for": "1.2.3.4"})) == "200.1.1.1"
+    assert ip_cliente(pedido({"x-forwarded-for": "1.2.3.4"})) == "10.0.0.1"
+    monkeypatch.setattr(settings, "confiar_cabecalhos_proxy", False)
+    assert ip_cliente(pedido({"true-client-ip": "200.1.1.1"})) == "10.0.0.1"
 
 
 def test_resultado_traz_plano_de_melhoria(pessoa):
