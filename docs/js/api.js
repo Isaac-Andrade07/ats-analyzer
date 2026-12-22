@@ -10,7 +10,7 @@ const Api = (() => {
     else sessionStorage.removeItem(CHAVE);
   }
 
-  async function pedir(caminho, { metodo = "GET", json, form } = {}) {
+  async function pedir(caminho, { metodo = "GET", json, form, binario = false } = {}) {
     const cabecalhos = {};
     if (token) cabecalhos.Authorization = `Bearer ${token}`;
     let corpo;
@@ -31,6 +31,7 @@ const Api = (() => {
       window.dispatchEvent(new Event("sessao-expirada"));
     }
     if (resposta.status === 204) return null;
+    if (binario && resposta.ok) return resposta.blob();
     const dados = await resposta.json().catch(() => ({}));
     if (!resposta.ok) throw new Error(mensagemDeErro(dados, resposta.status));
     return dados;
@@ -55,7 +56,8 @@ const Api = (() => {
       salvarToken((await pedir("/api/auth/login", { metodo: "POST", json: { email, senha } })).access_token);
     },
     conta: () => pedir("/api/conta"),
-    trocarPlano: (plano) => pedir("/api/conta/plano", { metodo: "PUT", json: { plano } }),
+    planos: () => pedir("/api/pagamentos/planos"),
+    checkout: () => pedir("/api/pagamentos/checkout", { metodo: "POST" }),
     async sairDeTodos() {
       await pedir("/api/conta/sair-de-todos", { metodo: "POST" });
       salvarToken(null);
@@ -67,6 +69,7 @@ const Api = (() => {
     analisar: (form) => pedir("/api/analises", { metodo: "POST", form }),
     historico: () => pedir("/api/analises"),
     analise: (id) => pedir(`/api/analises/${encodeURIComponent(id)}`),
+    curriculo: (id, form) => pedir(`/api/analises/${encodeURIComponent(id)}/curriculo`, { metodo: "POST", form, binario: true }),
     excluirAnalise: (id) => pedir(`/api/analises/${encodeURIComponent(id)}`, { metodo: "DELETE" }),
   };
 })();

@@ -40,6 +40,10 @@ function carregando(botao, ativo) {
   botao.classList.toggle("carregando", ativo);
 }
 
+function dinheiro(valor) {
+  return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 function dataCurta(iso) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -78,6 +82,8 @@ function marcarMenu(rota) {
 }
 
 let contaCache = null;
+// Arquivo usado em cada análise desta sessão, para gerar o currículo sem pedir de novo.
+const arquivosDaSessao = new Map();
 async function carregarConta() {
   contaCache = await Api.conta();
   const iniciais = contaCache.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
@@ -250,6 +256,7 @@ async function telaNova() {
     carregando(botao, true);
     try {
       const r = await Api.analisar(dados);
+      arquivosDaSessao.set(String(r.id), arquivo);
       irPara(`#/analise/${r.id}`);
     } catch (e) {
       erro.textContent = e.message;
@@ -354,6 +361,9 @@ async function telaAnalise(id) {
   if (r.sugestoes.length) sug.replaceChildren(...r.sugestoes.map((s) => el("li", s)));
   else sug.replaceWith(el("p", "Nada a corrigir.", "vazio"));
 
+  montarPlanoVaga(r);
+  montarCurriculo(a, r);
+
   $("[data-checagens]").replaceChildren(...r.checagens.map((c) => {
     const li = el("li", null, c.ok ? "sim" : "nao");
     const texto = el("span");
@@ -372,6 +382,84 @@ async function telaAnalise(id) {
       irPara("#/historico");
     } catch (e) {
       avisar(e.message);
+      carregando(botao, false);
+    }
+  });
+}
+
+function montarPlanoVaga(r) {
+  const itens = r.plano || [];
+  if (!itens.length) return $("[data-cartao-plano]").remove();
+  $("[data-plano-vaga]").replaceChildren(...itens.map((i) => {
+    const li = el("li");
+    const topo = el("div", null, "plano-topo");
+    const classe = i.prioridade === "alta" ? "alta" : i.prioridade === "média" ? "media" : "";
+    topo.append(el("strong", i.termo), el("span", `Prioridade ${i.prioridade}`, `prioridade ${classe}`));
+    li.append(topo, el("p", i.acao));
+    if (i.estudar && i.estudar.length) {
+      const ul = el("ul");
+      i.estudar.forEach((x) => ul.append(el("li", x)));
+      li.append(ul);
+    }
+    return li;
+  }));
+}
+
+const CATEGORIAS_CV = ["tecnologia", "ferramenta", "metodo", "competencia", "idioma"];
+
+function montarCurriculo(a, r) {
+  const form = $("#formCurriculo");
+  const opcoes = r.faltando.filter((t) => CATEGORIAS_CV.includes(t.categoria));
+  if (opcoes.length) {
+    $("[data-dominios]").replaceChildren(...opcoes.map((t) => {
+      const rotulo = el("label");
+      const caixa = el("input");
+      caixa.type = "checkbox";
+      caixa.value = t.termo;
+      rotulo.append(caixa, t.termo);
+      return rotulo;
+    }));
+  } else {
+    $("[data-dominios-area]").remove();
+  }
+  const guardado = arquivosDaSessao.get(String(a.id));
+  if (guardado) $("[data-cv-campo]").hidden = true;
+
+  carregarConta().then((c) => {
+    $("[data-cv-uso]").textContent = c.plano === "pro" ? "" : `${c.curriculos_no_mes} de ${c.limite_curriculos} no mês`;
+    if (c.plano !== "pro" && c.curriculos_no_mes >= c.limite_curriculos) $("[data-cv-pro]").hidden = false;
+  }).catch(() => {});
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const erro = form.querySelector("[data-erro]");
+    const botao = form.querySelector("[data-botao]");
+    erro.textContent = "";
+    const arquivo = guardado || form.arquivo.files[0];
+    if (!arquivo) return (erro.textContent = "Escolha o arquivo do currículo.");
+    const marcados = [...form.querySelectorAll("[data-dominios] input:checked")].map((c) => c.value);
+    const dados = new FormData();
+    dados.append("arquivo", arquivo);
+    dados.append("confirmados", JSON.stringify(marcados));
+    carregando(botao, true);
+    try {
+      const blob = await Api.curriculo(a.id, dados);
+      const nome = `curriculo-${(a.cargo || "ajustado").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ajustado"}.docx`;
+      const link = el("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = nome;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      carregarConta().then((c) => {
+        $("[data-cv-uso]").textContent = c.plano === "pro" ? "" : `${c.curriculos_no_mes} de ${c.limite_curriculos} no mês`;
+      }).catch(() => {});
+    } catch (e) {
+      erro.textContent = e.message;
+      if (/limite/i.test(e.message)) $("[data-cv-pro]").hidden = false;
+    } finally {
       carregando(botao, false);
     }
   });
@@ -401,19 +489,34 @@ async function telaPlanos() {
     $(".area").classList.add("sem-lateral");
     $("[data-conteudo]").append(document.getElementById("t-planos").content.cloneNode(true));
   }
-  tela.querySelectorAll("[data-plano]").forEach((b) => b.addEventListener("click", async () => {
+  if (Api.logado()) $("[data-gratis]").remove();
+  const assinar = $("[data-assinar]");
+  Api.planos().then((p) => {
+    $("[data-preco]").replaceChildren(dinheiro(p.pro.preco), el("small", `/${p.pro.dias} dias`));
+    $("[data-g-analises]").textContent = `${p.gratis.analises_mes} análises por mês`;
+    $("[data-g-curriculos]").textContent = p.gratis.curriculos_mes === 1
+      ? "1 currículo ajustado por mês" : `${p.gratis.curriculos_mes} currículos ajustados por mês`;
+    $("[data-p-analises]").textContent = `${p.pro.analises_mes} análises por mês`;
+    if (!p.pagamentos_ativos) {
+      assinar.disabled = true;
+      assinar.textContent = "Em breve";
+    }
+  }).catch(() => {});
+  if (contaCache && contaCache.plano === "pro") {
+    assinar.textContent = "Renovar o Pro";
+  }
+  assinar.addEventListener("click", async () => {
     if (!Api.logado()) return irPara("#/criar-conta");
-    carregando(b, true);
+    carregando(assinar, true);
     try {
-      const conta = await Api.trocarPlano(b.dataset.plano);
-      avisar(conta.plano === "pro" ? "Plano Pro ativado." : "Plano Grátis ativado.");
-      irPara("#/painel");
+      const { url } = await Api.checkout();
+      if (!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.br)?\//i.test(url)) throw new Error("Link de pagamento inválido.");
+      location.href = url;
     } catch (e) {
       avisar(e.message);
-    } finally {
-      carregando(b, false);
+      carregando(assinar, false);
     }
-  }));
+  });
 }
 
 async function telaConta() {
@@ -424,7 +527,8 @@ async function telaConta() {
     const c = await carregarConta();
     $("[data-nome]").textContent = c.nome;
     $("[data-email]").textContent = c.email;
-    $("[data-plano]").textContent = c.plano === "pro" ? "Pro" : "Grátis";
+    $("[data-plano]").textContent = c.plano === "pro" && c.pro_ate
+      ? `Pro até ${new Date(c.pro_ate).toLocaleDateString("pt-BR")}` : "Grátis";
     statusPlano(c);
   } catch (e) {
     avisar(e.message);
