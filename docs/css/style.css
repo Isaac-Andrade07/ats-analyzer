@@ -458,3 +458,29 @@ form.cartao h2 { margin-bottom: 0; }
 .texto-longo { max-width: 760px; margin: 26px 32px 40px; display: flex; flex-direction: column; gap: 14px; color: var(--texto-2); }
 .texto-longo a { color: var(--verde); }
 @media (max-width: 860px) { .texto-longo { margin: 18px 16px 32px; } }
+
+/* ---------- Plano para a vaga e currículo ajustado ---------- */
+.plano-vaga { list-style: none; margin: 0; padding: 0; }
+.plano-vaga li { padding: 14px 0; border-top: 1px solid var(--borda); }
+.plano-vaga li:first-child { border-top: 0; padding-top: 0; }
+.plano-vaga .plano-topo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.plano-vaga strong { font-size: 15px; font-weight: 600; }
+.plano-vaga .prioridade { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.plano-vaga .prioridade.alta { color: var(--vermelho); }
+.plano-vaga .prioridade.media { color: var(--laranja); }
+.plano-vaga p { margin: 4px 0 6px; color: var(--texto-2); font-size: 14px; }
+.plano-vaga ul { margin: 0; padding-left: 18px; color: var(--suave); font-size: 13px; }
+.cartao-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.cartao-topo h2 { margin-bottom: 0; }
+.contador { font-size: 13px; color: var(--suave); }
+.dominios { border: 0; margin: 14px 0 0; padding: 0; }
+.dominios legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.dominios div { display: flex; flex-wrap: wrap; gap: 8px; }
+.dominios label {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 13px;
+  border: 1px solid var(--borda-forte); border-radius: 999px; cursor: pointer; flex-direction: row;
+}
+.dominios input { margin: 0; padding: 0; width: 15px; height: 15px; accent-color: var(--verde); }
+.dominios label:has(input:checked) { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-forte); }
+.campo-arquivo { margin-top: 14px; }
+.campo-arquivo input { padding: 8px 0; border: 0; }
