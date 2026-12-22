@@ -61,9 +61,12 @@ class UsuarioOut(BaseModel):
     nome: str
     email: str
     plano: str
+    pro_ate: datetime | None = None
     criado_em: datetime
     analises_no_mes: int = 0
     limite_mes: int = 0
+    curriculos_no_mes: int = 0
+    limite_curriculos: int = 0
 
 
 class SenhaIn(BaseModel):
@@ -73,10 +76,6 @@ class SenhaIn(BaseModel):
 
 class ConfirmacaoIn(BaseModel):
     senha: str = Field(min_length=1, max_length=200)
-
-
-class PlanoIn(BaseModel):
-    plano: str = Field(pattern="^(gratis|pro)$")
 
 
 class AnaliseResumo(BaseModel):

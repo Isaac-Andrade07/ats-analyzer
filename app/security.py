@@ -59,15 +59,17 @@ def ler_token(token: str) -> dict | None:
 
 
 def ip_cliente(request: Request) -> str:
-    """IP real do cliente. Só confia nos cabeçalhos do proxy quando configurado."""
+    """IP real do cliente.
+
+    No Render existe um Cloudflare na frente, que grava o IP verdadeiro em True-Client-IP
+    e sobrescreve o que o cliente mandar. O X-Forwarded-For não é usado porque o proxy
+    do Render só acrescenta valores a ele, então o cliente consegue forjá-lo.
+    """
     if settings.confiar_cabecalhos_proxy:
-        cf = request.headers.get("cf-connecting-ip")
-        if cf:
-            return cf.strip()[:64]
-        xff = request.headers.get("x-forwarded-for")
-        if xff:
-            # O proxy da hospedagem acrescenta o IP real no fim da lista.
-            return xff.split(",")[-1].strip()[:64]
+        for cabecalho in ("true-client-ip", "cf-connecting-ip"):
+            valor = request.headers.get(cabecalho, "").strip()
+            if valor:
+                return valor[:64]
     return request.client.host if request.client else "desconhecido"
 
 
