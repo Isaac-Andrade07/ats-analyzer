@@ -17,7 +17,6 @@
       <a href="#/painel" data-logado data-rota="painel">Painel</a>
       <a href="#/nova" data-logado data-rota="nova">Nova análise</a>
       <a href="#/historico" data-logado data-rota="historico">Histórico</a>
-      <a href="#/planos" data-rota="planos">Planos</a>
     </nav>
     <div class="topo-dir">
       <a href="#/nova" class="botao botao-contorno" data-logado>Nova análise</a>
@@ -45,7 +44,6 @@
         <a href="#/painel" data-rota="painel">Painel</a>
         <a href="#/nova" data-rota="nova">Nova análise</a>
         <a href="#/historico" data-rota="historico">Histórico</a>
-        <a href="#/planos" data-rota="planos">Planos</a>
         <a href="#/conta" data-rota="conta">Conta</a>
       </nav>
       <div class="conteudo" data-conteudo></div>
@@ -94,7 +92,7 @@
 
   <template id="t-painel">
     <div class="kpis">
-      <article class="cartao-kpi"><small>Análises no mês</small><strong data-k-mes>—</strong><p data-k-mes-txt></p></article>
+      <article class="cartao-kpi"><small>Análises disponíveis</small><strong data-k-mes>—</strong><p data-k-mes-txt></p></article>
       <article class="cartao-kpi"><small>Nota média</small><strong data-k-media>—</strong><p data-k-media-txt></p></article>
       <article class="cartao-kpi"><small>Melhor nota</small><strong data-k-melhor>—</strong><p data-k-melhor-txt></p></article>
       <article class="cartao-kpi"><small>Total de análises</small><strong data-k-total>—</strong><p data-k-total-txt></p></article>
@@ -177,7 +175,7 @@
       <ul class="plano-vaga" data-plano-vaga></ul>
     </article>
     <form class="cartao" id="formCurriculo" novalidate>
-      <div class="cartao-topo"><h2>Currículo para esta vaga</h2><span class="contador" data-cv-uso></span></div>
+      <h2>Currículo para esta vaga</h2>
       <fieldset class="dominios" data-dominios-area>
         <legend>O que você já sabe</legend>
         <div data-dominios></div>
@@ -186,7 +184,6 @@
       <p class="erro" role="alert" data-erro></p>
       <div class="linha-botao esquerda">
         <button class="botao botao-verde" type="submit" data-botao>Baixar currículo (.docx)</button>
-        <a class="botao botao-contorno" href="#/planos" data-cv-pro hidden>Ver o Pro</a>
       </div>
     </form>
     <article class="cartao"><h2>Checagens</h2><ul class="checagens" data-checagens></ul></article>
@@ -196,28 +193,11 @@
     </div>
   </template>
 
-  <template id="t-planos">
-    <div class="planos">
-      <article class="cartao plano">
-        <h2>Grátis</h2>
-        <p class="preco">R$ 0</p>
-        <ul><li data-g-analises>5 análises por mês</li><li data-g-curriculos>1 currículo ajustado por mês</li><li>Plano de estudos para cada vaga</li><li>Histórico completo</li></ul>
-        <a class="botao botao-contorno largo" href="#/criar-conta" data-gratis>Criar conta grátis</a>
-      </article>
-      <article class="cartao plano destaque">
-        <h2>Pro</h2>
-        <p class="preco" data-preco>R$ 14,90<small>/30 dias</small></p>
-        <ul><li data-p-analises>100 análises por mês</li><li data-p-curriculos>Currículos ajustados para cada vaga</li><li>Plano de estudos para cada vaga</li><li>Pagamento único por Pix ou cartão</li></ul>
-        <button class="botao botao-verde largo" data-assinar>Assinar o Pro</button>
-      </article>
-    </div>
-  </template>
-
   <template id="t-conta">
     <div class="duas">
       <article class="cartao">
         <h2>Dados</h2>
-        <dl class="dados"><dt>Nome</dt><dd data-nome></dd><dt>E-mail</dt><dd data-email></dd><dt>Plano</dt><dd data-plano></dd></dl>
+        <dl class="dados"><dt>Nome</dt><dd data-nome></dd><dt>E-mail</dt><dd data-email></dd><dt>Análises</dt><dd data-plano></dd></dl>
         <div class="linha-botao esquerda">
           <button class="botao botao-contorno" data-sair>Sair</button>
           <button class="botao botao-contorno" data-sair-todos>Sair de todos os aparelhos</button>
@@ -235,7 +215,7 @@
 
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
 
-  <footer class="rodape">Feito por Isaac Raphael · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos</a></footer>
+  <footer class="rodape">Feito por Isaac Raphael · <a href="privacidade.html">Privacidade</a></footer>
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
