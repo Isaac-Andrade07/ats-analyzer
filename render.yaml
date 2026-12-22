@@ -12,3 +12,19 @@ services:
         generateValue: true
       - key: CORS_ORIGENS
         value: https://isaac-andrade07.github.io
+      # O Cloudflare na frente do Render informa o IP real em True-Client-IP
+      - key: CONFIAR_CABECALHOS_PROXY
+        value: "true"
+      - key: DOCS_PUBLICAS
+        value: "false"
+      - key: API_PUBLICA
+        value: https://ats-analyzer-api-20dd.onrender.com
+      - key: SITE_URL
+        value: https://isaac-andrade07.github.io/ats-analyzer
+      - key: PRECO_PRO
+        value: "14.90"
+      # Credenciais do Mercado Pago, preenchidas no painel do Render
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
