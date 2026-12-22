@@ -40,10 +40,6 @@ function carregando(botao, ativo) {
   botao.classList.toggle("carregando", ativo);
 }
 
-function dinheiro(valor) {
-  return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
 function dataCurta(iso) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -91,8 +87,12 @@ async function carregarConta() {
   return contaCache;
 }
 
+function restantes(conta) {
+  return Math.max(0, conta.limite_analises - conta.analises_feitas);
+}
+
 function statusPlano(conta) {
-  status("Plano:", conta.plano === "pro" ? "Pro" : "Grátis");
+  status("Análises:", `${conta.analises_feitas} de ${conta.limite_analises}`, restantes(conta) ? "" : "ruim");
 }
 
 function negrito(...partes) {
@@ -157,8 +157,9 @@ async function telaPainel() {
     $("[data-titulo]").textContent = `Olá, ${conta.nome.split(" ")[0]}`;
     statusPlano(conta);
 
-    $("[data-k-mes]").textContent = `${conta.analises_no_mes} ${conta.analises_no_mes === 1 ? "análise" : "análises"}`;
-    $("[data-k-mes-txt]").replaceWith(negrito("Limite do plano: ", `${conta.limite_mes} por mês`));
+    const sobra = restantes(conta);
+    $("[data-k-mes]").textContent = `${sobra} ${sobra === 1 ? "análise" : "análises"}`;
+    $("[data-k-mes-txt]").replaceWith(negrito("Usadas: ", `${conta.analises_feitas} de ${conta.limite_analises}`));
 
     const notas = lista.map((a) => a.nota);
     const media = notas.length ? Math.round(notas.reduce((s, n) => s + n, 0) / notas.length) : 0;
@@ -218,9 +219,7 @@ async function telaNova() {
   const entrada = form.arquivo;
   let arquivo = null;
 
-  carregarConta().then((c) => {
-    status("Análises no mês:", `${c.analises_no_mes} de ${c.limite_mes}`, c.analises_no_mes >= c.limite_mes ? "ruim" : "");
-  }).catch((e) => avisar(e.message));
+  carregarConta().then(statusPlano).catch((e) => avisar(e.message));
 
   function escolher(a) {
     if (!a) return;
@@ -425,11 +424,6 @@ function montarCurriculo(a, r) {
   const guardado = arquivosDaSessao.get(String(a.id));
   if (guardado) $("[data-cv-campo]").hidden = true;
 
-  carregarConta().then((c) => {
-    $("[data-cv-uso]").textContent = c.plano === "pro" ? "" : `${c.curriculos_no_mes} de ${c.limite_curriculos} no mês`;
-    if (c.plano !== "pro" && c.curriculos_no_mes >= c.limite_curriculos) $("[data-cv-pro]").hidden = false;
-  }).catch(() => {});
-
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const erro = form.querySelector("[data-erro]");
@@ -453,12 +447,8 @@ function montarCurriculo(a, r) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      carregarConta().then((c) => {
-        $("[data-cv-uso]").textContent = c.plano === "pro" ? "" : `${c.curriculos_no_mes} de ${c.limite_curriculos} no mês`;
-      }).catch(() => {});
     } catch (e) {
       erro.textContent = e.message;
-      if (/limite/i.test(e.message)) $("[data-cv-pro]").hidden = false;
     } finally {
       carregando(botao, false);
     }
@@ -477,48 +467,6 @@ function animarNota(nota) {
   requestAnimationFrame(passo);
 }
 
-async function telaPlanos() {
-  marcarMenu("planos");
-  if (Api.logado()) {
-    montarArea("planos", "Planos", "t-planos");
-    carregarConta().then(statusPlano).catch(() => {});
-  } else {
-    montar("t-area");
-    $("[data-titulo]").textContent = "Planos";
-    tela.querySelector(".lateral").remove();
-    $(".area").classList.add("sem-lateral");
-    $("[data-conteudo]").append(document.getElementById("t-planos").content.cloneNode(true));
-  }
-  if (Api.logado()) $("[data-gratis]").remove();
-  const assinar = $("[data-assinar]");
-  Api.planos().then((p) => {
-    $("[data-preco]").replaceChildren(dinheiro(p.pro.preco), el("small", `/${p.pro.dias} dias`));
-    $("[data-g-analises]").textContent = `${p.gratis.analises_mes} análises por mês`;
-    $("[data-g-curriculos]").textContent = p.gratis.curriculos_mes === 1
-      ? "1 currículo ajustado por mês" : `${p.gratis.curriculos_mes} currículos ajustados por mês`;
-    $("[data-p-analises]").textContent = `${p.pro.analises_mes} análises por mês`;
-    if (!p.pagamentos_ativos) {
-      assinar.disabled = true;
-      assinar.textContent = "Em breve";
-    }
-  }).catch(() => {});
-  if (contaCache && contaCache.plano === "pro") {
-    assinar.textContent = "Renovar o Pro";
-  }
-  assinar.addEventListener("click", async () => {
-    if (!Api.logado()) return irPara("#/criar-conta");
-    carregando(assinar, true);
-    try {
-      const { url } = await Api.checkout();
-      if (!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.br)?\//i.test(url)) throw new Error("Link de pagamento inválido.");
-      location.href = url;
-    } catch (e) {
-      avisar(e.message);
-      carregando(assinar, false);
-    }
-  });
-}
-
 async function telaConta() {
   if (!Api.logado()) return irPara("#/entrar");
   marcarMenu("");
@@ -527,8 +475,7 @@ async function telaConta() {
     const c = await carregarConta();
     $("[data-nome]").textContent = c.nome;
     $("[data-email]").textContent = c.email;
-    $("[data-plano]").textContent = c.plano === "pro" && c.pro_ate
-      ? `Pro até ${new Date(c.pro_ate).toLocaleDateString("pt-BR")}` : "Grátis";
+    $("[data-plano]").textContent = `${c.analises_feitas} de ${c.limite_analises} usadas`;
     statusPlano(c);
   } catch (e) {
     avisar(e.message);
@@ -590,7 +537,6 @@ function rotear() {
     "#/painel": telaPainel,
     "#/nova": telaNova,
     "#/historico": telaHistorico,
-    "#/planos": telaPlanos,
     "#/conta": telaConta,
   };
   (rotas[hash] || telaInicio)();

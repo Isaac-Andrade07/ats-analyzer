@@ -56,8 +56,6 @@ const Api = (() => {
       salvarToken((await pedir("/api/auth/login", { metodo: "POST", json: { email, senha } })).access_token);
     },
     conta: () => pedir("/api/conta"),
-    planos: () => pedir("/api/pagamentos/planos"),
-    checkout: () => pedir("/api/pagamentos/checkout", { metodo: "POST" }),
     async sairDeTodos() {
       await pedir("/api/conta/sair-de-todos", { metodo: "POST" });
       salvarToken(null);
