@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..db import get_db
 from ..deps import usuario_atual
-from ..models import Usuario, com_fuso
+from ..models import Usuario
 from ..schemas import ConfirmacaoIn, SenhaIn, TokenOut, UsuarioOut
 from ..security import conferir_senha, criar_token, exigir_dentro_do_limite, gerar_hash, limitador
-from .analises import analises_no_mes, curriculos_no_mes, limite_curriculos, limite_do_plano
 
 router = APIRouter(prefix="/api/conta", tags=["conta"])
 
@@ -21,14 +21,10 @@ def exigir_senha(usuario: Usuario, senha: str):
 
 
 @router.get("", response_model=UsuarioOut)
-def minha_conta(usuario: Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
-    plano = usuario.plano_atual
+def minha_conta(usuario: Usuario = Depends(usuario_atual)):
     return UsuarioOut(
-        id=usuario.id, nome=usuario.nome, email=usuario.email, plano=plano,
-        pro_ate=com_fuso(usuario.pro_ate) if plano == "pro" else None,
-        criado_em=usuario.criado_em, analises_no_mes=analises_no_mes(db, usuario),
-        limite_mes=limite_do_plano(usuario), curriculos_no_mes=curriculos_no_mes(db, usuario),
-        limite_curriculos=limite_curriculos(usuario),
+        id=usuario.id, nome=usuario.nome, email=usuario.email, criado_em=usuario.criado_em,
+        analises_feitas=usuario.analises_feitas, limite_analises=settings.limite_analises,
     )
 
 

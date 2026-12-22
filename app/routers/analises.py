@@ -3,7 +3,7 @@ import re
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from analisador import ArquivoInvalido, analisar, extrair_texto
@@ -14,40 +14,11 @@ from analisador.texto import sem_acento
 from ..config import settings
 from ..db import get_db
 from ..deps import usuario_atual
-from ..models import Analise, Usuario, com_fuso
+from ..models import Analise, Usuario
 from ..schemas import AnaliseCompleta, AnaliseResumo
 from ..security import exigir_dentro_do_limite, limitador
 
 router = APIRouter(prefix="/api/analises", tags=["análises"])
-
-
-def inicio_do_mes() -> datetime:
-    agora = datetime.now(UTC)
-    return agora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-
-def limite_do_plano(usuario: Usuario) -> int:
-    return settings.limite_pro_mes if usuario.plano_atual == "pro" else settings.limite_gratis_mes
-
-
-def limite_curriculos(usuario: Usuario) -> int:
-    return settings.curriculos_pro_mes if usuario.plano_atual == "pro" else settings.curriculos_gratis_mes
-
-
-def curriculos_no_mes(db: Session, usuario: Usuario) -> int:
-    return db.scalar(
-        select(func.count(Analise.id)).where(
-            Analise.usuario_id == usuario.id, Analise.curriculo_em >= inicio_do_mes()
-        )
-    ) or 0
-
-
-def analises_no_mes(db: Session, usuario: Usuario) -> int:
-    return db.scalar(
-        select(func.count(Analise.id)).where(
-            Analise.usuario_id == usuario.id, Analise.criado_em >= inicio_do_mes()
-        )
-    ) or 0
 
 
 def limpar_texto_curto(valor: str, maximo: int) -> str:
@@ -66,8 +37,8 @@ async def criar_analise(
 ):
     if len(vaga) > settings.max_vaga_caracteres:
         raise HTTPException(422, "A descrição da vaga está grande demais.")
-    if analises_no_mes(db, usuario) >= limite_do_plano(usuario):
-        raise HTTPException(402, "Você atingiu o limite de análises do seu plano neste mês.")
+    if usuario.analises_feitas >= settings.limite_analises:
+        raise HTTPException(403, f"Você já usou as {settings.limite_analises} análises da sua conta.")
     chave = f"analise-usuario:{usuario.id}"
     exigir_dentro_do_limite(chave, 10, 1, "Calma: espere um minuto antes de analisar de novo.")
 
@@ -88,6 +59,7 @@ async def criar_analise(
         nota=resultado["nota"], nivel=resultado["nivel"], resultado=resultado, vaga=vaga,
     )
     db.add(analise)
+    usuario.analises_feitas += 1  # contador permanente: excluir a análise não devolve o uso
     db.commit()
     return analise
 
@@ -129,9 +101,6 @@ async def gerar_curriculo_para_vaga(
 ):
     """Gera o currículo ajustado à vaga da análise. O arquivo enviado é lido e descartado."""
     analise = buscar(db, usuario, analise_id)
-    ja_gerado_neste_mes = analise.curriculo_em is not None and com_fuso(analise.curriculo_em) >= inicio_do_mes()
-    if not ja_gerado_neste_mes and curriculos_no_mes(db, usuario) >= limite_curriculos(usuario):
-        raise HTTPException(402, "Você atingiu o limite de currículos do seu plano neste mês.")
     chave = f"curriculo-usuario:{usuario.id}"
     exigir_dentro_do_limite(chave, 10, 1, "Espere um minuto antes de gerar de novo.")
 
