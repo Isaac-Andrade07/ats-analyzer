@@ -1,6 +1,6 @@
 # Passa: análise de currículo para ATS
 
-Aplicação web (SaaS) que mostra se um currículo passa pelos filtros automáticos de recrutamento (ATS). A pessoa envia o currículo em PDF, DOCX ou TXT, cola a descrição da vaga e recebe uma nota de 0 a 100, as palavras-chave encontradas e faltando, as seções reconhecidas e sugestões de correção. Para cada vaga, o sistema também monta um plano do que estudar e gera um currículo reorganizado para ela, em DOCX. Cada conta tem histórico de análises e limite mensal conforme o plano, e o plano Pro é vendido pelo Mercado Pago.
+Aplicação web que mostra se um currículo passa pelos filtros automáticos de recrutamento (ATS). A pessoa envia o currículo em PDF, DOCX ou TXT, cola a descrição da vaga e recebe uma nota de 0 a 100, as palavras-chave encontradas e faltando, as seções reconhecidas e sugestões de correção. Para cada vaga, o sistema também monta um plano do que estudar e gera um currículo reorganizado para ela, em DOCX. Cada conta tem histórico e pode fazer até 5 análises.
 
 **Site:** https://isaac-andrade07.github.io/ats-analyzer/
 
@@ -22,20 +22,12 @@ Os termos têm pesos diferentes: uma tecnologia ou ferramenta exigida pesa mais 
 - **Para ter mais chances:** cada termo que a vaga pede e o currículo não mostra vira uma recomendação, com prioridade (tecnologias e ferramentas primeiro), o que fazer no currículo e onde estudar, sempre em fontes gratuitas conhecidas.
 - **Currículo para esta vaga:** a pessoa marca o que já domina entre os termos faltando e baixa um DOCX em uma coluna, com as seções na ordem que o ATS espera, o cargo da vaga no título e as competências completadas. Só entra no arquivo o que já estava no currículo ou o que a pessoa marcou: a API recusa qualquer termo que não tenha saído da própria análise.
 
-## Pagamentos
-
-O plano Pro é um passe de 30 dias, pago uma vez por Pix ou cartão no Checkout Pro do Mercado Pago, sem renovação automática.
-
-- A API cria o checkout com uma referência aleatória ligada à conta.
-- O Mercado Pago avisa o webhook, que confere a assinatura `x-signature` (HMAC-SHA256) e depois consulta o pagamento na API do Mercado Pago. O status, o valor e a moeda vêm sempre dessa consulta, nunca da notificação.
-- Notificações repetidas não somam dias, valores menores não liberam o plano e estornos retiram o Pro.
-
 ## Arquitetura
 
 ```
 docs/        front-end em HTML, CSS e JavaScript (GitHub Pages)
 analisador/  motor de análise: leitura de arquivos, normalização e cálculo da nota
-app/         API em FastAPI: autenticação, análises, conta e pagamentos
+app/         API em FastAPI: autenticação, análises e conta
 alembic/     migrações do banco PostgreSQL
 tests/       testes do motor e da API
 ```
@@ -50,12 +42,10 @@ tests/       testes do motor e da API
 - O arquivo do currículo não é armazenado: apenas o resultado da análise.
 - Cada usuário acessa somente as próprias análises.
 - Limite de tentativas de login, de cadastros e de análises por minuto, usando o IP real informado pelo Cloudflare (o `X-Forwarded-For` não é usado porque pode ser forjado).
-- O plano Pro só é liberado por pagamento confirmado na API do Mercado Pago.
+- Limite de 5 análises por conta, guardado em um contador que não diminui ao excluir uma análise.
 - Sessões invalidadas ao trocar a senha ou ao sair de todos os aparelhos.
 - Cabeçalhos de segurança, Content Security Policy e documentação da API desativada em produção.
 - CodeQL, Dependabot e pip-audit no repositório. Detalhes em [SECURITY.md](SECURITY.md).
-
-Os planos Grátis e Pro funcionam em modo demonstração: nenhum pagamento é processado.
 
 ## Como executar
 
