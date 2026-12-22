@@ -3,10 +3,10 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import usuario_atual
-from ..models import Usuario
-from ..schemas import ConfirmacaoIn, PlanoIn, SenhaIn, TokenOut, UsuarioOut
+from ..models import Usuario, com_fuso
+from ..schemas import ConfirmacaoIn, SenhaIn, TokenOut, UsuarioOut
 from ..security import conferir_senha, criar_token, exigir_dentro_do_limite, gerar_hash, limitador
-from .analises import analises_no_mes, limite_do_plano
+from .analises import analises_no_mes, curriculos_no_mes, limite_curriculos, limite_do_plano
 
 router = APIRouter(prefix="/api/conta", tags=["conta"])
 
@@ -22,19 +22,14 @@ def exigir_senha(usuario: Usuario, senha: str):
 
 @router.get("", response_model=UsuarioOut)
 def minha_conta(usuario: Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
+    plano = usuario.plano_atual
     return UsuarioOut(
-        id=usuario.id, nome=usuario.nome, email=usuario.email, plano=usuario.plano,
+        id=usuario.id, nome=usuario.nome, email=usuario.email, plano=plano,
+        pro_ate=com_fuso(usuario.pro_ate) if plano == "pro" else None,
         criado_em=usuario.criado_em, analises_no_mes=analises_no_mes(db, usuario),
-        limite_mes=limite_do_plano(usuario),
+        limite_mes=limite_do_plano(usuario), curriculos_no_mes=curriculos_no_mes(db, usuario),
+        limite_curriculos=limite_curriculos(usuario),
     )
-
-
-@router.put("/plano", response_model=UsuarioOut)
-def trocar_plano(dados: PlanoIn, usuario: Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
-    """Troca de plano em modo demonstração: nenhum pagamento é processado."""
-    usuario.plano = dados.plano
-    db.commit()
-    return minha_conta(usuario, db)
 
 
 @router.put("/senha", response_model=TokenOut)
