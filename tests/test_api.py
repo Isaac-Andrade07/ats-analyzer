@@ -50,13 +50,19 @@ def test_usuario_nao_ve_analise_de_outro(cliente):
     assert b.c.delete(f"/api/analises/{id_a}", headers=b.h).status_code == 404
 
 
-def test_limite_do_plano_gratis_e_troca_para_pro(pessoa):
+def test_limite_do_plano_gratis_e_sem_troca_gratuita_para_pro(pessoa):
     for _ in range(3):
         assert pessoa.analisar().status_code == 201
     assert pessoa.analisar().status_code == 402
     r = pessoa.c.put("/api/conta/plano", headers=pessoa.h, json={"plano": "pro"})
-    assert r.json()["plano"] == "pro"
-    assert pessoa.analisar().status_code == 201
+    assert r.status_code in (404, 405)
+    assert pessoa.c.get("/api/conta", headers=pessoa.h).json()["plano"] == "gratis"
+
+
+def test_resultado_traz_plano_de_melhoria(pessoa):
+    plano = pessoa.analisar().json()["resultado"]["plano"]
+    tableau = next(i for i in plano if i["termo"] == "Tableau")
+    assert tableau["prioridade"] == "alta" and tableau["estudar"]
 
 
 def test_arquivo_invalido(pessoa):
