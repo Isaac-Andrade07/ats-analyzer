@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
+from .estudos import plano_de_melhoria
 from .texto import contem_termo, normalizar, sem_acento, tokens
 from .vocabulario import PESO_CATEGORIA, TERMOS
 
@@ -41,6 +42,7 @@ class Resultado:
     checagens: list = field(default_factory=list)
     sugestoes: list = field(default_factory=list)
     estatisticas: dict = field(default_factory=dict)
+    plano: list = field(default_factory=list)
 
     def para_dict(self) -> dict:
         return asdict(self)
@@ -177,4 +179,5 @@ def analisar(curriculo: str, vaga: str, cargo: str = "", paginas: int = 1) -> Re
         checagens=[asdict(c) for c in checagens],
         sugestoes=sugestoes[:6],
         estatisticas={"palavras": palavras, "paginas": paginas, "termos_da_vaga": len(termos)},
+        plano=plano_de_melhoria(faltando),
     )
